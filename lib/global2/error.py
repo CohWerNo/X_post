@@ -5,12 +5,14 @@
 Данный модуль помогает делать однообразные сообщения об ошибке.  
 
 Данный модуль разчитан на то чтобы унаследовать все предоставляемые классы, и сделать уникальные ошибки в которых просто будет иное сообщение.  
+
+Самое главное что нужно помнить это то что при вызове класса как ошибку, вызов новых ошибок в этих классах больше не возможен. Это значит что все функций что могли юы вызывать ошибку, будут возвращять в основном "`bool`".  
 """
 
 from typing import Any
 from collections.abc import Callable
 
-class DefaultMessageError (Exception):
+class DefaultMessageError:
     """
     Класс для стандартных сообщений об ошибке.  
 
@@ -31,16 +33,10 @@ class DefaultMessageError (Exception):
         `\\ arg2: Any` - Любой объект.  
         """
 
-        allText = []
-        for i in listObjects:
-            allText.append(str(i))
-        super().__init__(*allText)
-
-
         self.transformationKeys:dict[str, Callable[[Any], str]] = {}
         """Ключи для трансформаций.  
 
-        Здесь будут записанны все записанные ключи для трансформаций текста в четаемое сообщение об ошибке.  
+        Здесь будут записанны все записанные ключи для трансформаций текста в читаемое сообщение об ошибке.  
 
         Информацию о том как правильно записать трансформаторный ключь и за другой информацией, можно узнать у самих ключей которые всегда должны начинатся с "`self.tk_`".  
         """
@@ -56,7 +52,7 @@ class DefaultMessageError (Exception):
                 "message", "text",
                 "message", ["the", "big", "text"],
 
-                "help", "help message",
+                "title", "help", "message", "help message",
             ]
             ```
         Данный пример показывает стандартное сообщение об ошибке, а именно его удобную и читаемую версию для человека.  
@@ -106,7 +102,7 @@ class DefaultMessageError (Exception):
             self.variableMessage[key] = var
 
             return ""
-        self.tk_setvar = self.transformationKey_set("setvar", variableMessage_setVariable_func)
+        self.tk_setvar = self.setTransformationKey("setvar", variableMessage_setVariable_func)
         """По умолчанию это переменная равна строке "`setvar`".  
 
         Данный трансформирующий ключь нужен для создания, перезаписи и удаление локальных переменных.  
@@ -159,7 +155,7 @@ class DefaultMessageError (Exception):
                 return m + "\n"
             else:
                 return m
-        self.tk_message = self.transformationKey_set("message", message_func)
+        self.tk_message = self.setTransformationKey("message", message_func)
         """По умолчанию переменная равна строке `"message"`.  
         
         Создаёт стандартное и читаемое сообщение об ошибке.  
@@ -177,9 +173,29 @@ class DefaultMessageError (Exception):
         2. Запись несколько строк в одном массиве:  
             `["message", ["This.", "Is.", "A.", "Big.", "Message."]]`  
         """
-        self.variableMessage_set("message_style", True)
+        self.setVariableMessage("message_style", True)
 
-    def variableMessage_set(self, key:str, value:object) -> str:
+        def newLine_func(m:Any) -> str:
+            """
+            Создаёт стандартное сообщение об ошибке из переданных объектов.  
+
+            `<str | list[str | Any]> m` -- Сообщение.  
+
+            `return <str>` -- Возвращяет итоговое сообщение.  
+            """
+
+            self.index -= 1
+            return "\n"
+
+        self.tk_nl = self.setTransformationKey("nl", newLine_func)
+        """По умолчанию переменная равна строке `"nl"`.  
+        
+        Вставляет символ переноса строки или символ новой строки (`\\n`).
+
+        Переменная не требует специальных аргументов или чего либо ещё.  
+        """
+
+    def setVariableMessage(self, key:str, value:object) -> str:
         """
         Устанавдивает ключь для локальных переменных для кориктеровки создания сообщений об ошибке.
         
@@ -197,7 +213,7 @@ class DefaultMessageError (Exception):
 
         return key
 
-    def variableMessage_del(self, key:str) -> bool:
+    def delVariableMessage(self, key:str) -> bool:
         """
         Удаляет ключь вместе со значением.  
 
@@ -208,12 +224,12 @@ class DefaultMessageError (Exception):
         `* False` - Если при удалений ключа возникла ошибка, то возвращяется "`False`".  
         """
 
-        if self.variableMessage_has(key):
+        if self.hasVariableMessage(key):
             del self.variableMessage[key]
             return True
         return False
 
-    def variableMessage_has(self, key:str) -> bool:
+    def hasVariableMessage(self, key:str) -> bool:
         """
         Проверяет ключь на существование в словаре.  
 
@@ -228,7 +244,7 @@ class DefaultMessageError (Exception):
             return True
         return False
 
-    def transformationKey_set(self, key:str, function:Callable[[Any], str]) -> str:
+    def setTransformationKey(self, key:str, function:Callable[[Any], str]) -> str:
         """
         Устанавливает ключь для функций что будет трансформировать указанные данные в конечное сообщение.  
         
@@ -246,7 +262,7 @@ class DefaultMessageError (Exception):
 
         return key
 
-    def transformationKey_del(self, key:str) -> bool:
+    def delTransformationKey(self, key:str) -> bool:
         """
         Удаляет ключь для трансформаций данных, если он существует.  
 
@@ -257,12 +273,12 @@ class DefaultMessageError (Exception):
         `* False` - Если при удалений ключа возникла ошибка, то возвращяется "`False`".  
         """
 
-        if self.transformationKey_has(key):
+        if self.hasTransformationKey(key):
             del self.transformationKeys[key]
             return True
         return False
     
-    def transformationKey_has(self, key:str) -> bool:
+    def hasTransformationKey(self, key:str) -> bool:
         """
         Проверяет ключь на существование в словаре.  
 
@@ -273,7 +289,7 @@ class DefaultMessageError (Exception):
         `False` - Если ключа не существует, то возвращяется `False`.  
         """
 
-        if key in self.transformationKeys:
+        if self.transformationKeys.get(key):
             return True
         return False
 
@@ -326,13 +342,26 @@ class DefaultMessageError (Exception):
             value:Any = listObjects[self.index]
 
             # Если ключь существует, то находим функцию под ключом и активируем её.
-            if self.transformationKey_has(key):
+            if self.hasTransformationKey(key):
                 functionTransoframtion = self.transformationKeys[key]
                 finallyText.append(functionTransoframtion(value))
+            else:
+                # Создание и вывод ошибки.
+                createError = MainMessageError([])
+                createError.listObjects = [
+                    createError.tk_object, "Имя", key, createError.tk_message, "Не было найдено в словаре.",
+                    createError.tk_nl,
+                    createError.tk_title, "Помощь", createError.tk_message, "Чтобы исправить ошибку просто переменуйте переменную на существующюю, или используете специальную переменную (`self.tk_{имя_функций}` - `self.tk_nl`).",
+                    createError.tk_nl,
+                    createError.tk_arguments, "Список существующих переменных", list(self.transformationKeys.keys())
+                ]
+                raise NameError(str(createError))
 
             self.index += 1
 
         return "".join(finallyText)
+
+
 
 class MainMessageError (DefaultMessageError):
     """
@@ -381,13 +410,13 @@ class MainMessageError (DefaultMessageError):
             finallyMessage.append(" ]")
 
             return "".join(finallyMessage)
-        self.tk_arguments = self.transformationKey_set("arguments", arguments_func)
+        self.tk_arguments = self.setTransformationKey("arguments", arguments_func)
         """По умолчанию переменная равна строке `"arguments"`.  
 
         Создаёт сообщение из визуального списка, в котором будут переданные элементы в виде визуальной строки.  
         Сами элементы будут преобразованны в строку.  
 
-        `arg1 - <str> message` -- Сообщение что будет перед списком, и в конце обязательно ставится "`:`".  
+        `arg1 - <str> message` -- Сообщение что будет перед списком. В конце обязательно ставится "`:`".  
         `arg2 - <list[str, Any]> listArguments` -- Список с элементами которые будут выведены.  
 
         Примеры того как можно записать переменную.  
@@ -395,7 +424,7 @@ class MainMessageError (DefaultMessageError):
             `["arguments", "All existing variables", ["myVar", "myVar2", "myVar3"]]`  
         """
 
-        def objectError_func(m:str) -> str:
+        def object_func(m:str) -> str:
             """
             Создаёт стандартное сообщение об ошибке из переданных объектов.  
 
@@ -427,8 +456,8 @@ class MainMessageError (DefaultMessageError):
                 finallyMessage.append("\n")
 
             return "".join(finallyMessage)
-        self.tk_objectError = self.transformationKey_set("objectError", objectError_func)
-        """По умолчанию переменная равна строке `"objectError"`.  
+        self.tk_object = self.setTransformationKey("object", object_func)
+        """По умолчанию переменная равна строке `"object"`.  
         Создаёт сообщение с явным указанным объектом в котором и произошла ошибка, или из-за которого эта ошибка и произошла.
 
         Существующие переменные для изменения логики сборки:  
@@ -446,7 +475,43 @@ class MainMessageError (DefaultMessageError):
         2. Запись большого сообщения, для более подробной ошибки:
             `["objectError", "In variable", object, "message", ["Yes", "This is bad."]]`
         """
-        self.variableMessage_set("objectError_addNextMessage", True)
+        self.setVariableMessage("objectError_addNextMessage", True)
+
+        def title_func(m:str) -> str:
+            """
+            Создаёт стандартное сообщение об ошибке из переданных объектов.  
+
+            `<str> m` -- Переменные.  
+
+            `return <str>` -- Возвращяет итоговое сообщение.  
+            """
+
+            # Выставление удобных переменных.
+            title:str = m
+            message:str = self.getNextItem(0)
+
+            # Проверка на жоское совподение с классом, для избежания ошибок.
+            if not isinstance(title, str):
+                return ""
+            if not isinstance(message, str):
+                return ""
+
+            # Создание итогового сообщения.
+            if message == self.tk_message:
+                return "".join([title, ":\n"])
+            return "" 
+
+        self.tk_title = self.setTransformationKey("title", title_func)
+        """По умолчанию переменная равна строке `"title"`.  
+        Удобное обозначение загаловка или определение целого блока со сообщением.  
+
+        `arg1 - <str> titleText` -- Текст загаловка, после которого ставится "`:`".  
+        `arg2 - <<str> message> message` -- Если следующий ключь будет трансформаторным ключом "`"message"`", то появится загаловок вместе с сообщением.  
+
+        Примеры того как можно записать переменную.  
+        1. Стандартное запись сообщения:  
+            `["title", "Help", "message", "Block with message"]`  
+        """
 
 __version__ = "1.0.0"
 __all__ = [
@@ -455,22 +520,24 @@ __all__ = [
 ]
 
 if __name__ == "__main__":
-    raise MainMessageError([
+    createError = MainMessageError([
         "message", ["Hi", "h2"],
         "message", bool,
         "setvar", "message_style", False,
         "message", [str, DefaultMessageError, "\n"],
         "setvar", "message_style", True,
-        "objectError", "root-1", "folder-1",
+        "object", "root-1", "folder-1",
         "setvar", "objectError_addNextMessage", False,
-        "objectError", "non rrr", "non fff",
+        "object", "non rrr", "non fff",
         "message", ["hmmmmmm", "aaaaaa"],
         "setvar", "objectError_addNextMessage", True,
-        "objectError", "root", "folder",
+        "object", "root", "folder",
         "message", "hi3",
         
-        "objectError", "Root2", "folder2",
+        "object", "Root2", "folder2",
         "message", "hi4",
-
+ 
         "arguments", "www", ["zzz", "zzzzzzz", "sleep", "zz  |o-¬"],
     ])
+    raise KeyError(str(createError))
+    #print(str(createError))
